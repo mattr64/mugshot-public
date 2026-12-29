@@ -18,10 +18,12 @@
     "start": "PORT=4307 npm start",
     "test": "npm test"
   },
-  "hosting": "none",
+  "hosting": "vercel",
   "repo": "https://github.com/mattr64/mugshot-public",
   "notes": [
     "Public repository: no event branding, private names or keys.",
-    "On Vercel with nothing connected it is a free showcase: no AI is called and photos stay in the browser."
-  ]
+    "On Vercel with nothing connected it is a free showcase: no AI is called and photos stay in the browser.",
+    "Live at https://mugshot-public.vercel.app. Every push to main goes live."
+  ],
+  "url": "https://mugshot-public.vercel.app"
 }
