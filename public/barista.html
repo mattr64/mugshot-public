@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MUGSHOT · Barista</title>
+  <link rel="icon" href="/img/icon.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/themes.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    body { min-height: 100vh; padding: 28px clamp(16px, 3vw, 40px) 40px; background: var(--ink); }
+    header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; border-bottom: 3px solid var(--paper); padding-bottom: 18px; }
+    h1 { margin: 0; font: 900 clamp(48px, 7vw, 96px)/0.82 var(--display); text-transform: uppercase; color: var(--accent); }
+    h1 small { display: block; font: 700 13px var(--mono); letter-spacing: .3em; color: var(--paper); margin-top: 10px; }
+    .meta { display: flex; gap: 12px; align-items: center; font-size: 13px; letter-spacing: .12em; }
+    .meta b { color: var(--accent); font: 900 40px/1 var(--display); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
+    .ticket {
+      background: var(--receipt, var(--paper)); color: var(--r-ink); padding: 20px 22px 26px; display: grid; gap: 10px; position: relative;
+      -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+      mask: linear-gradient(#000, #000) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+      animation: drop .6s var(--ease-snap);
+    }
+    @keyframes drop { from { transform: translateY(-40px) rotate(-3deg); opacity: 0; } }
+    .ticket.new { box-shadow: 0 0 0 4px var(--accent); }
+    .t-top { display: flex; justify-content: space-between; font-size: 12px; letter-spacing: .14em; font-weight: 700; }
+    .t-item { font: 900 clamp(40px, 4vw, 58px)/0.86 var(--display); text-transform: uppercase; }
+    .t-label { font-size: 10px; letter-spacing: .22em; opacity: .6; font-weight: 700; }
+    .t-serve { font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: .04em; }
+    .t-quote { font-size: 13px; opacity: .75; }
+    .ticket button { margin-top: 6px; border: 2px solid var(--r-ink); background: var(--r-ink); color: var(--receipt, var(--paper)); padding: 12px; font: 700 14px var(--mono); letter-spacing: .2em; text-transform: uppercase; }
+    .ticket button:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+    .ticket.done { opacity: .35; filter: grayscale(1); }
+    .ticket.done .t-item { text-decoration: line-through; }
+    .ticket.done button { display: none; }
+    .empty { border: 2px dashed var(--line); padding: 60px 20px; text-align: center; color: var(--muted); letter-spacing: .12em; font-size: 14px; grid-column: 1 / -1; }
+    .empty .display { display: block; font-size: 54px; color: var(--paper); margin-bottom: 10px; }
+  </style>
+</head>
+<body class="barista">
+  <header>
+    <h1>Order up<small>MUGSHOT · BARISTA SCREEN</small></h1>
+    <div class="meta"><span>WAITING</span><b id="waiting">0</b><button class="btn small" id="sound">Enable sound</button></div>
+  </header>
+  <main class="grid" id="orders"></main>
+  <script type="module">
+    import { api, applyTheme, esc, pad } from '/js/shared/api.js';
+    const $ = (s) => document.querySelector(s);
+    const seen = new Set();
+    let first = true, ctx;
+    $('#sound').onclick = () => { ctx ||= new AudioContext(); ctx.resume(); $('#sound').textContent = 'Sound on'; };
+    const ding = () => {
+      if (!ctx || ctx.state !== 'running') return;
+      [1568, 2093].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.12;
+        o.frequency.value = f; o.type = 'sine';
+        g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.8);
+      });
+    };
+    const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? `${s}s ago` : `${Math.floor(s / 60)}m ago`; };
+    async function refresh() {
+      try {
+        const { orders } = await api('/api/orders');
+        const fresh = orders.filter((o) => !seen.has(o.id));
+        fresh.forEach((o) => seen.add(o.id));
+        if (fresh.length && !first) ding();
+        first = false;
+        $('#waiting').textContent = orders.filter((o) => !o.done).length;
+        $('#orders').innerHTML = orders.length ? orders.map((o) => `
+          <article class="ticket ${o.done ? 'done' : ''} ${Date.now() - o.at < 15000 && !o.done ? 'new' : ''}">
+            <div class="t-top"><span>#${pad(o.no, 4)}</span><span>${esc(o.mode.toUpperCase())} · ${ago(o.at)}</span></div>
+            <div class="t-item">${esc(o.item)}</div>
+            ${o.serveNote ? `<div><div class="t-label">LOOK FOR</div><div class="t-serve">${esc(o.serveNote)}</div></div>` : ''}
+            <div class="t-quote">“${esc(o.headline)}”</div>
+            <button data-id="${esc(o.id)}">Served</button>
+          </article>`).join('') : '<div class="empty"><span class="display">All quiet</span>Orders from the kiosk appear here.</div>';
+      } catch { /* retry next tick */ }
+    }
+    $('#orders').addEventListener('click', async (e) => {
+      const id = e.target.dataset.id;
+      if (!id) return;
+      await api(`/api/orders/${id}/done`, { method: 'POST' });
+      refresh();
+    });
+    const preview = new URLSearchParams(location.search).get('theme');
+    const theme = () => api('/api/config').then(({ config }) => applyTheme(config.brand, preview)).catch(() => {});
+    theme();
+    setInterval(theme, 15000);
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>

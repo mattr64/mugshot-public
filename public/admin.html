@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MUGSHOT · Control Room</title>
+  <link rel="icon" href="/img/icon.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <section class="login" id="login" hidden>
+    <form class="login-card" id="login-form" autocomplete="off">
+      <div class="display login-title">CONTROL<br>ROOM</div>
+      <p>Enter the admin PIN.</p>
+      <input id="pin" type="password" maxlength="64" autofocus aria-label="PIN">
+      <div class="pinpad" id="pinpad"></div>
+      <p class="login-error" id="login-error"></p>
+    </form>
+  </section>
+
+  <div class="shell" id="shell" hidden>
+    <nav class="side">
+      <a class="side-brand display" href="/" target="_blank" title="Open kiosk">MUGSHOT<small>CONTROL ROOM</small></a>
+      <div class="nav" id="nav"></div>
+      <div class="side-foot">
+        <a class="btn small" href="/" target="_blank">Open kiosk ↗</a>
+        <a class="btn small" href="/barista" target="_blank">Barista screen ↗</a>
+        <button class="btn small hot" id="logout">Sign out</button>
+      </div>
+    </nav>
+    <main class="main" id="main"></main>
+  </div>
+
+  <div class="savebar" id="savebar">
+    <span id="save-msg">Unsaved changes</span>
+    <button class="btn small" id="discard">Discard</button>
+    <button class="btn small solid" id="save">Save &amp; go live</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

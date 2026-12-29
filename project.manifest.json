@@ -1,0 +1,27 @@
+{
+  "$schema": "../_hub/manifest.schema.json",
+  "name": "MUGSHOT (public)",
+  "summary": "The public, unbranded copy of MUGSHOT: a kiosk that finds a face, takes one photo and prescribes a coffee on a printed receipt.",
+  "status": "active",
+  "kind": "kiosk",
+  "stack": [
+    "Node",
+    "Hono",
+    "MediaPipe"
+  ],
+  "ports": [
+    4307
+  ],
+  "open": "http://localhost:4307",
+  "commands": {
+    "setup": "npm install",
+    "start": "PORT=4307 npm start",
+    "test": "npm test"
+  },
+  "hosting": "none",
+  "repo": "https://github.com/mattr64/mugshot-public",
+  "notes": [
+    "Public repository: no event branding, private names or keys.",
+    "On Vercel with nothing connected it is a free showcase: no AI is called and photos stay in the browser."
+  ]
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>MUGSHOT</title>
+  <link rel="icon" href="/img/icon.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <style>
+    :root { --ink: #241528; --paper: #fff; --accent: #FFC53D; }
+    body { min-height: 100vh; display: grid; place-items: center; margin: 0; background: #241528; color: #fff; font: 400 18px/1.5 system-ui, sans-serif; }
+    form { width: min(360px, 86vw); display: grid; gap: 14px; }
+    h1 { margin: 0; font: 600 32px/1.1 system-ui, sans-serif; }
+    p { margin: 0; color: #cbb5d3; }
+    input, button { font: inherit; padding: 13px 16px; border-radius: 8px; }
+    input { background: #341f3a; border: 1px solid #6d4a77; color: #fff; }
+    button { background: #FFC53D; border: 0; color: #241528; font-weight: 600; }
+    #msg { min-height: 1.5em; color: #FF9C80; }
+    a { color: #FFC53D; }
+  </style>
+</head>
+<body>
+  <form id="form">
+    <h1>MUGSHOT</h1>
+    <p id="intro">Enter the access code to open this screen.</p>
+    <input id="code" type="password" autocomplete="current-password" aria-label="Access code" autofocus>
+    <button>Open</button>
+    <p id="msg" role="alert"></p>
+    <p><a href="/admin">Control room</a></p>
+  </form>
+  <script type="module">
+    const $ = (s) => document.querySelector(s);
+    const go = () => location.replace(new URLSearchParams(location.search).get('next') === 'barista' ? '/barista' : '/');
+    const ask = async (body) => {
+      const res = await fetch('/api/gate', body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      return { ok: res.ok, ...(await res.json().catch(() => ({}))) };
+    };
+    const g = await ask().catch(() => ({}));
+    if (g.open) go();
+    else if (!g.ok) $('#msg').textContent = g.error || 'The server is not answering.';
+    else if (!g.hasCode) $('#intro').textContent = 'No access code has been set yet. Sign in to the control room and choose one under Access & limits.';
+    $('#form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await ask({ code: $('#code').value }).catch(() => ({ error: 'The server is not answering.' }));
+      if (r.ok) return go();
+      $('#msg').textContent = r.error;
+      $('#code').select();
+    });
+  </script>
+</body>
+</html>

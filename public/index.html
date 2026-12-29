@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>MUGSHOT</title>
+  <script>
+    // Start in the last look used, so the original one never flashes up first
+    try { const t = localStorage.getItem('mugshot.theme'); if (t) document.documentElement.dataset.theme = t; if (t && t !== 'original') document.documentElement.toggleAttribute('data-cafe', true); } catch {}
+  </script>
+  <link rel="icon" href="/img/icon.svg">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/kiosk.css">
+  <link rel="stylesheet" href="/css/themes.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body data-state="boot">
+  <!-- Camera stage: duotone feed + live HUD -->
+  <div class="stage" aria-hidden="true">
+    <video id="cam" playsinline muted autoplay></video>
+    <div class="tint tint-shadow"></div>
+    <div class="tint tint-light"></div>
+    <div class="grain"></div>
+    <canvas id="hud"></canvas>
+    <pre class="live-json" id="live-json"></pre>
+  </div>
+
+  <header class="top">
+    <button class="brand" id="brand" aria-label="Brand">
+      <img id="logo" alt="" hidden>
+      <span class="brand-title display" id="title">MUGSHOT</span>
+    </button>
+    <div class="events" id="events" aria-hidden="true"></div>
+    <div class="telemetry">
+      <div class="tele-row"><span class="rec"></span><span id="t-live">LIVE · CAM 01</span><span id="demo-badge" class="demo-badge" hidden>DEMO</span></div>
+      <div class="tele-row"><span class="k" id="t-people-label">HUMANS TODAY</span><b id="t-people">0000</b></div>
+      <div class="tele-row"><span class="k" id="t-inview-label">IN VIEW</span><b id="t-inview">00</b></div>
+      <div class="tele-row"><span class="k">LOCAL</span><b id="t-clock">--:--:--</b></div>
+    </div>
+  </header>
+
+  <!-- Attract + lock -->
+  <section class="pitch" id="pitch">
+    <div class="eye-wrap"><div class="eye" id="eye"></div></div>
+    <h1 class="headline display" id="headline"></h1>
+    <p class="tagline" id="tagline"></p>
+    <div class="prompt" id="prompt"><span class="prompt-dot"></span><span id="prompt-text">STEP UP · LOOK AT THE CAMERA</span></div>
+  </section>
+
+  <section class="lockpanel" id="lockpanel">
+    <div class="modes" id="modes" role="radiogroup" aria-label="Choose"></div>
+    <button class="bigbutton" id="bigbutton" aria-label="Take my photo">
+      <span class="bb-ring"></span><span class="bb-face display" id="bb-label">BREW</span>
+    </button>
+  </section>
+
+  <footer class="ticker"><div class="ticker-track" id="ticker"></div><p class="terms" id="terms"></p></footer>
+  <button class="info-btn" id="info-btn" aria-label="How does this work?">?</button>
+
+  <div class="flash" id="flash"></div>
+
+  <!-- Analysing -->
+  <section class="analyse" id="analyse">
+    <figure class="mug" id="mug-analyse">
+      <div class="mug-board"></div>
+      <div class="mug-photo"><img class="shot" alt=""><div class="tint tint-shadow"></div><div class="tint tint-light"></div><div class="scanbeam"></div><div class="dots"></div></div>
+      <figcaption class="placard"><b class="display">MUGSHOT</b><span class="case-no"></span><span class="case-date"></span></figcaption>
+    </figure>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="wire" id="wire" aria-hidden="true"></div>
+  </section>
+
+  <!-- Result -->
+  <section class="result" id="result">
+    <div class="result-left">
+      <figure class="mug" id="mug-result">
+        <div class="mug-board"></div>
+        <div class="mug-photo"><img class="shot" alt=""><div class="tint tint-shadow"></div><div class="tint tint-light"></div></div>
+        <figcaption class="placard"><b class="display">MUGSHOT</b><span class="case-no"></span><span class="case-date"></span></figcaption>
+        <span class="tape"></span>
+      </figure>
+      <div class="gauges" id="gauges"></div>
+      <div class="facts" id="facts"></div>
+      <div class="answer" id="answer" aria-hidden="true"></div>
+    </div>
+    <div class="result-right">
+      <div class="printer"><div class="printer-slot"></div><div class="receipt-clip"><article class="receipt" id="receipt"></article></div></div>
+      <div class="actions">
+      <div class="result-actions">
+        <button class="btn" id="reveal-btn">What else did it see?</button>
+        <button class="btn" id="json-btn">JSON</button>
+        <button class="btn solid" id="done-btn">Done</button>
+      </div>
+      </div>
+    </div>
+    <div class="result-timer"><i id="result-timer"></i></div>
+  </section>
+
+  <section class="error" id="error">
+    <div class="error-card">
+      <div class="display error-title" id="error-title">MY BRAIN IS BUFFERING</div>
+      <p id="error-text"></p>
+      <button class="btn solid" id="error-btn">Try again</button>
+      <button class="btn" id="error-json-btn" hidden>JSON</button>
+    </div>
+  </section>
+
+  <section class="boot" id="boot">
+    <div class="boot-card">
+      <div class="display boot-title" id="boot-title">WAKING UP THE CAMERA</div>
+      <p id="boot-text">Loading eyes and coffee beans…</p>
+      <button class="btn solid" id="boot-btn" hidden>Start</button>
+    </div>
+  </section>
+
+  <dialog class="modal" id="learn">
+    <div class="modal-inner">
+      <button class="modal-x" data-close aria-label="Close">×</button>
+      <h2 class="display" id="learn-title"></h2>
+      <div class="modal-body" id="learn-body"></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal reveal" id="reveal">
+    <div class="modal-inner">
+      <button class="modal-x" data-close aria-label="Close">×</button>
+      <h2 class="display" id="reveal-title"></h2>
+      <div class="reveal-grid" id="reveal-grid"></div>
+      <div class="reveal-foot" id="reveal-foot"></div>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="json">
+    <div class="modal-inner">
+      <button class="modal-x" data-close aria-label="Close">×</button>
+      <h2 class="display">What was sent and received</h2>
+      <div class="wire" id="json-body"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="/js/kiosk/main.js"></script>
+</body>
+</html>
